@@ -48,6 +48,7 @@ body:
         - Ropa Tiger 6S ProEdition
         - Searchables
         - Server Lag Watch
+        - Tweaks
     validations:
       required: true
 
