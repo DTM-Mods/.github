@@ -39,3 +39,6 @@ The crop plan of the fixture mod. Every list item below is one case of the self-
 <!--
 - **PLAN-078** Inside a comment: not a requirement.
 -->
+
+## Named by a test function
+- **PLAN-046** Covered by test_PLAN_046 in plan_test.lua: an underscore counts as the dash.

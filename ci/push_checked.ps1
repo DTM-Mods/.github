@@ -18,9 +18,11 @@ try {
     if ($LASTEXITCODE -ne 0) { return }
     Write-Host "Waiting for Check on $($sha.Substring(0,7))..."
     $run = $null
-    foreach ($i in 1..30) {
+    # pick the run from the plain list: GitHub's --commit and --branch filters leave out the newest runs for a
+    # while (seen 2026-12-02: both came back without a run that the unfiltered list showed)
+    foreach ($i in 1..60) {
         Start-Sleep -Seconds 5
-        $run = gh run list -R DTM-Mods/.github --workflow check.yml --commit $sha --limit 1 --json databaseId,status,conclusion | ConvertFrom-Json | Select-Object -First 1
+        $run = gh run list -R DTM-Mods/.github --workflow check.yml --limit 20 --json databaseId,status,conclusion,headSha,headBranch | ConvertFrom-Json | Where-Object { $_.headSha -eq $sha -and $_.headBranch -eq 'next' } | Select-Object -First 1
         if ($run) { break }
     }
     if (-not $run) { Write-Host "Check didn't start within a few minutes: look at the Actions tab."; return }

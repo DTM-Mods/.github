@@ -145,9 +145,11 @@ fix) starts as a change to the spec.
 
 The specs live in the mod at `docs/specs/` (not shipped: `docs/` never goes into the zip):
 
-- `README.md`: the index, one line per area file and what its ID prefix means. The checker doesn't read it.
+- `README.md`: the index, one line per area file and what its ID prefix means. The checker reports an area file
+  the index doesn't name.
 - one file per area, e.g. `docs/specs/plan.md`: a title `# <Area name> (<PREFIX>)`, a short intro, then `##`
-  sections with one requirement per list item:
+  sections with one requirement per list item. Only files directly in `docs/specs/` are read; the report notes
+  `.md` files in subfolders.
 
 ```markdown
 # Crop plan (PLAN)
@@ -162,9 +164,11 @@ What the module is for, in two or three sentences.
 ```
 
 - **ID** = `PREFIX-NNN`: the prefix is 2 to 8 capital letters or digits starting with a letter, then three or more
-  digits. Unique within the mod. The ID is bold, right after the dash.
+  digits. Unique within the mod. The ID is bold, right after the dash. Its prefix is its area's (the one in the
+  title): a `STORE-` ID in `plan.md` is a problem.
 - **Tags** at the end of the line: `[manual]` only checkable in the game (counts as covered without a test, listed
-  separately); `[todo]` planned, not built (not counted as untested, even when a test names it).
+  separately); `[todo]` planned, not built (not counted as untested, even when a test names it; the report then
+  asks whether the tag is stale).
 - A requirement may go on over **indented lines** under its list item; its tag may then stand at the end of the last.
 - **Never reuse a number, never delete**: a dropped requirement stays as a struck-through line (`~~**PLAN-012**~~
   Retired in ..., replaced by ...`). The checker ignores retired requirements, but a test that still names one is a
@@ -184,9 +188,11 @@ check(ok, "PLAN-031 Apply says which field, year and crop went in")
 ```
 ```lua
 -- covers PLAN-040
+local function test_PLAN_041() ... end    -- a name can't have a dash: PLAN_041 counts as PLAN-041
 ```
 
-Only IDs whose prefix the specs use count, so `SHA-256` in a test is no citation.
+Only IDs whose prefix the specs use count, so `SHA-256` in a test is no citation. A cited ID whose prefix is one
+letter off a real one of 3 or more letters (`PALN-031`) is reported as a typo.
 
 ### Running the checker
 
@@ -199,9 +205,11 @@ python ..\.github\ci\spec_coverage.py --strict      exit 1 on any untested requi
 
 `--specs DIR` and `--tests DIR` change the folders (default `docs/specs` and `tests`), `--summary FILE` appends a
 markdown table to FILE. It prints per area file the requirements, covered, manual, todo and untested (with their IDs),
-then the **problems**: an ID defined twice, a test naming an ID that no spec defines (a typo, or retired), a list item
-that looks like a requirement but doesn't parse (`**PLAN-31**`, no bold, bold over the whole text), an unknown tag, an
-area file without its `# Area name (PREFIX)` title. Exit 2: no specs folder, or wrong arguments.
+then the **problems**: an ID defined twice, an ID with another area's prefix, a test naming an ID that no spec
+defines (a typo, or retired) or a prefix one letter off a real one, a list item that looks like a requirement but
+doesn't parse (`**PLAN-31**`, no bold, bold over the whole text), an unknown tag, an area file without its
+`# Area name (PREFIX)` title or missing from the index, no `README.md`. Problems only fail with `--strict`.
+Exit 2: no specs folder, or wrong arguments.
 
 ### In CI
 

@@ -6,28 +6,33 @@
 Run it from the mod's root: the paths are relative to the current folder. Python 3.8+, standard library only.
 
 The specs (the format is in ci/README.md, section "Specs")
-  docs/specs/README.md is the index and isn't read. Every other .md file in docs/specs is an area:
+  docs/specs/README.md is the index: it must name every area file. Every other .md file in docs/specs is an
+  area (files in subfolders aren't read; the report notes them):
   '# Area name (PREFIX)', then one requirement per list item:
       - **PLAN-031** Apply puts only the selected suggestion into the plan.
       - **PLAN-040** The list scrolls with the mouse wheel. [manual]
       - **PLAN-041** Suggestions can be sorted by profit per hour. [todo]
       - ~~**PLAN-012**~~ Retired in 1.3.3.1, replaced by PLAN-031.
   An ID is PREFIX-NNN: 2 to 8 capital letters or digits starting with a letter, a dash, three or more digits.
+  Its prefix is the one in the area's title.
   Tags at the end of the item: [manual] = only checkable in the game, [todo] = planned, not built.
   Indented lines under an item belong to it (its tags may also stand at the end of its last line).
   Fenced code blocks and <!-- comments --> are skipped.
 
 The tests
   A requirement is covered when any file under the tests folder contains its ID as text: in a check message,
-  a comment, a test name. Only IDs with a prefix the specs use count as citations, so SHA-256 or ISO-8601 in a
-  test is no citation.
+  a comment, a test name. PLAN_031 counts as PLAN-031 (a Lua or Python name can't have a dash). Only IDs with a
+  prefix the specs use count as citations, so SHA-256 or ISO-8601 in a test is no citation; but PALN-031, one
+  letter off a prefix of 3 or more letters, is reported as a typo.
 
 What it reports
   Per area: requirements, covered, manual (no test needed), todo, untested (with their IDs), retired.
-  Problems: an ID defined twice, a test citing an ID that no spec defines (a typo, or retired), list items
-  that look like requirements but don't parse (**PLAN-31**, no bold, bold over the whole text), unknown tags,
-  an area file without its '# Area name (PREFIX)' title, a specs folder without area files.
-  A requirement tagged [todo] counts as todo even when a test names it; [manual] with a test counts as covered.
+  Problems: an ID defined twice, an ID whose prefix isn't its area's, a test citing an ID that no spec defines
+  (a typo, or retired) or a prefix one letter off a real one, list items that look like requirements but don't
+  parse (**PLAN-31**, no bold, bold over the whole text), unknown tags, an area file without its
+  '# Area name (PREFIX)' title or missing from README.md, no README.md, a specs folder without area files.
+  A requirement tagged [todo] counts as todo even when a test names it (listed as a hint: is the tag stale?);
+  [manual] with a test counts as covered.
 
 Options
   --strict      exit 1 when a requirement is untested or there is a problem (without it both are a report)
@@ -60,7 +65,7 @@ LOOKS_RE = re.compile(r"^(?:~~)?(\*\*|__|\*|_|`)?([A-Za-z][A-Za-z0-9]*-[0-9]+)")
 LOOSE_RE = re.compile(r"^(?:~~)?\*\*[A-Za-z][A-Za-z0-9]*-[0-9]+")
 TAGS_END_RE = re.compile(r"((?:[ \t]*\[[A-Za-z][A-Za-z -]*\])+)[ \t]*$")
 TAG_RE = re.compile(r"\[([A-Za-z][A-Za-z -]*)\]")
-CITE_RE = re.compile(r"(?<![A-Za-z0-9])(" + ID + r")(?![0-9])")
+CITE_RE = re.compile(r"(?<![A-Za-z0-9])(" + PREFIX + r")([-_])([0-9]{3,})(?![0-9])")
 SKIP_DIRS = {"__pycache__", "node_modules"}
 
 
@@ -110,6 +115,7 @@ class Report:
     notes: list = field(default_factory=list)
     test_files: int = 0
     citations: dict = field(default_factory=dict)   # ID -> [(file, line)]
+    near: dict = field(default_factory=dict)        # cited ID, prefix one letter off -> (prefix, [(file, line)])
 
     def total(self, status):
         return sum(a.count(status) for a in self.areas)
@@ -228,13 +234,41 @@ def parse_area(path, all_problems):
     for req in area.requirements:
         if not req.retired:
             req.tags = item_tags(req, problems)
+            prefix = req.id.split("-")[0]
+            if area.prefix and prefix != area.prefix:
+                problems.append(Problem(file, req.line, f"{req.id}: the prefix isn't this area's ({area.prefix}); "
+                                                        f"a {prefix} requirement goes into the {prefix} area file"))
     all_problems.extend(sorted(problems, key=lambda p: p.line))
     return area
 
 
+def one_edit(a, b):
+    """True when b is a with one letter changed, added or left out, or two neighbours swapped."""
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        diff = [i for i in range(len(a)) if a[i] != b[i]]
+        return len(diff) == 1 or (len(diff) == 2 and diff[1] == diff[0] + 1
+                                  and a[diff[0]] == b[diff[1]] and a[diff[1]] == b[diff[0]])
+    if len(a) > len(b):
+        a, b = b, a
+    return any(b[:i] + b[i + 1:] == a for i in range(len(b)))
+
+
+def near_prefix(prefix, prefixes):
+    """The known prefix that prefix is a typo of (one letter off, both 3+ long), or None."""
+    if len(prefix) < 3:
+        return None
+    for known in sorted(prefixes):
+        if len(known) >= 3 and one_edit(prefix, known):
+            return known
+    return None
+
+
 def scan_tests(tests_dir, prefixes):
-    """IDs with a known prefix cited in any text file under tests_dir: {ID: [(file, line)]}, number of files."""
-    cites, count = {}, 0
+    """IDs with a known prefix cited in any text file under tests_dir.
+    Returns {ID: [(file, line)]}, {ID with a prefix one letter off: (known prefix, [(file, line)])}, file count."""
+    cites, near, count = {}, {}, 0
     for dirpath, dirnames, filenames in os.walk(tests_dir):
         dirnames[:] = sorted(d for d in dirnames if not d.startswith(".") and d not in SKIP_DIRS)
         for name in sorted(filenames):
@@ -249,10 +283,15 @@ def scan_tests(tests_dir, prefixes):
             count += 1
             for no, line in enumerate(data.decode("utf-8", errors="replace").splitlines(), 1):
                 for m in CITE_RE.finditer(line):
-                    rid = m.group(1)
-                    if rid.split("-")[0] in prefixes:
+                    prefix, dash, number = m.groups()
+                    rid = f"{prefix}-{number}"
+                    if prefix in prefixes:
                         cites.setdefault(rid, []).append((shown(path), no))
-    return cites, count
+                    elif dash == "-":   # PLAY_100 in code is no typo of PLAN-100
+                        known = near_prefix(prefix, prefixes)
+                        if known:
+                            near.setdefault(rid, (known, []))[1].append((shown(path), no))
+    return cites, near, count
 
 
 def analyse(specs_dir, tests_dir):
@@ -264,6 +303,21 @@ def analyse(specs_dir, tests_dir):
         report.areas.append(parse_area(os.path.join(specs_dir, name), report.problems))
     if not names:
         report.problems.append(Problem(report.specs, 0, "no area files (*.md besides README.md) in the specs folder"))
+    readme = [n for n in os.listdir(specs_dir) if n.lower() == "readme.md"]
+    if not readme:
+        report.problems.append(Problem(report.specs, 0, "no README.md: the index naming every area file"))
+    else:
+        index = read_text(os.path.join(specs_dir, readme[0]))
+        for name in names:
+            if name not in index:
+                report.problems.append(Problem(shown(os.path.join(specs_dir, readme[0])), 0,
+                                               f"the index doesn't name the area file {name}"))
+    for dirpath, dirnames, filenames in os.walk(specs_dir):
+        dirnames.sort()
+        if os.path.normpath(dirpath) != os.path.normpath(specs_dir):
+            for name in sorted(filenames):
+                if name.lower().endswith(".md"):
+                    report.notes.append(f"{shown(os.path.join(dirpath, name))} is in a subfolder: not read")
 
     defined = {}
     for area in report.areas:
@@ -278,7 +332,7 @@ def analyse(specs_dir, tests_dir):
 
     prefixes = {a.prefix for a in report.areas if a.prefix} | {i.split("-")[0] for i in defined}
     if os.path.isdir(tests_dir):
-        report.citations, report.test_files = scan_tests(tests_dir, prefixes)
+        report.citations, report.near, report.test_files = scan_tests(tests_dir, prefixes)
     else:
         report.notes.append(f"no tests folder {report.tests}: every requirement without [manual] or [todo] is untested")
 
@@ -305,6 +359,14 @@ def analyse(specs_dir, tests_dir):
         else:
             text = f"cites {rid}, which no spec defines (a typo?){more}"
         report.problems.append(Problem(file, line, text))
+    for rid, (known, where) in sorted(report.near.items()):
+        file, line = where[0]
+        prefix, number = rid.split("-")
+        more = f" (and {len(where) - 1} more place(s))" if len(where) > 1 else ""
+        report.problems.append(Problem(file, line, f"cites {rid}: no spec uses the prefix {prefix}, "
+                                                   f"did you mean {known}-{number}?{more}"))
+    # the specs' problems first, by file and line; then the tests'
+    report.problems.sort(key=lambda p: (not p.file.startswith(report.specs), p.file, p.line))
     return report
 
 
@@ -329,6 +391,9 @@ def print_report(report, strict):
             ids = area.ids(status)
             if ids:
                 print(f"  {status + ':':10}{', '.join(ids)}")
+        stale = todo_with_tests(area, report)
+        if stale:
+            print(f"  todo, but a test names it (drop [todo]?): {', '.join(stale)}")
     total = Area("", "", "", [r for a in report.areas for r in a.requirements])
     print(f"\nTotal: {area_line(total)}")
     if report.problems:
@@ -342,6 +407,10 @@ def print_report(report, strict):
     else:
         verdict = "fails --strict" if strict else "a report only (--strict would fail)"
         print(f"\n{untested} untested, {len(report.problems)} problem(s): {verdict}")
+
+
+def todo_with_tests(area, report):
+    return [r.id for r in area.active() if r.status == "todo" and r.id in report.citations]
 
 
 def md_cell(text):
@@ -361,6 +430,9 @@ def write_summary(report, path):
     untested = [r for a in report.areas for r in a.active() if r.status == "untested"]
     if untested:
         lines += ["", "**Untested:** " + ", ".join(f"`{r.id}`" for r in untested)]
+    stale = [i for a in report.areas for i in todo_with_tests(a, report)]
+    if stale:
+        lines += ["", "**Todo, but a test names it** (drop `[todo]`?): " + ", ".join(f"`{i}`" for i in stale)]
     if report.problems:
         lines += ["", "### Problems", ""]
         lines += [f"- `{p.file}:{p.line}` {md_cell(p.text)}" if p.line else f"- `{p.file}` {p.text}"

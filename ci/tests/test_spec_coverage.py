@@ -65,16 +65,19 @@ def main():
         check(st.get(rid) == "covered", f"{rid} is covered by a test (got {st.get(rid)})")
     check(st.get("PLAN-004") == "covered", "a [manual] requirement that a test names counts as covered")
     check(st.get("STORE-010") == "covered", "a requirement cited in a comment is covered")
+    check(st.get("PLAN-046") == "covered", "test_PLAN_046 (an underscore for the dash) covers PLAN-046")
     check(st.get("PLAN-040") == "manual", "[manual] without a test is manual")
     check(st.get("PLAN-044") == "manual", "a [manual] tag at the end of a continuation line counts")
     check(st.get("PLAN-041") == "todo", "[todo] is todo")
     check(st.get("PLAN-042") == "todo", "[todo] stays todo when a test names it")
-    for rid in ("PLAN-043", "PLAN-045", "PLAN-034", "STORE-011"):
+    for rid in ("PLAN-043", "PLAN-045", "PLAN-034", "STORE-011", "PLAN-050"):
         check(st.get(rid) == "untested", f"{rid} is untested (got {st.get(rid)})")
     check("PLAN-012" not in st and "PLAN-013" not in st, "retired requirements aren't counted")
     check(report.retired() == 2, f"2 retired requirements (got {report.retired()})")
     check(not ({"PLAN-077", "PLAN-078"} & set(st)), "code blocks and HTML comments are skipped")
-    check(len(st) == 13, f"13 active requirements (got {len(st)}: {sorted(st)})")
+    check(len(st) == 15, f"15 active requirements (got {len(st)}: {sorted(st)})")
+    check("OLD-001" not in st and any("old/notes.md is in a subfolder" in n for n in report.notes),
+          "an .md file in a subfolder isn't read, and the report notes it")
     plan = report.areas[0]
     check((plan.name, plan.prefix) == ("Crop plan", "PLAN"), f"area title parsed (got {plan.name!r}, {plan.prefix!r})")
 
@@ -89,21 +92,30 @@ def main():
           "a test citing an unknown ID is reported once, with its other places counted")
     check(not problem_with(report, "SHA-256") and not problem_with(report, "ISO-8601"),
           "IDs with a prefix no spec uses (SHA-256) are no citations")
-    check(len(report.problems) == 8, f"8 problems (got {len(report.problems)})")
+    check(problem_with(report, "store.md:8", "PLAN-050", "isn't this area's (STORE)"),
+          "a requirement whose prefix isn't its area's is reported")
+    check(problem_with(report, "plan_test.lua:6", "PALN-043", "did you mean PLAN-043"),
+          "a cited prefix one letter off a real one is reported as a typo")
+    check(not problem_with(report, "PLAY"), "PLAY_100 in code (underscore, unknown prefix) is no typo")
+    check(not problem_with(report, "README.md"), "the fixture's index names both area files")
+    check(len(report.problems) == 10, f"10 problems (got {len(report.problems)})")
+    lines = [(p.file, p.line) for p in report.problems if p.file.startswith("docs/")]
+    check(lines == sorted(lines), "the specs' problems come in file and line order")
 
     # the command line, as CI runs it
     code, out, err = run()
     check(code == 0, f"without --strict untested and problems are a report: exit 0 (got {code}) {err}")
-    check("4 untested, 8 problem(s)" in out, "the report ends with the totals")
+    check("5 untested, 10 problem(s)" in out, "the report ends with the totals")
+    check("todo, but a test names it (drop [todo]?): PLAN-042" in out, "a todo that a test names is a hint")
     check("untested: PLAN-043, PLAN-045, PLAN-034" in out, "the report lists the untested IDs per area")
     code, out, err = run("--strict")
     check(code == 1, f"--strict fails on untested requirements and problems: exit 1 (got {code})")
     code, out, err = run("--github")
-    check(out.count("::warning file=") == 12, "--github: one ::warning per untested requirement and problem")
+    check(out.count("::warning file=") == 15, "--github: one ::warning per untested requirement and problem")
     check("::warning file=docs/specs/plan.md,line=14,title=Untested requirement::PLAN-043" in out,
           "an annotation points at the requirement's file and line")
     code, out, err = run("--github", "--strict")
-    check(out.count("::error file=") == 12 and "::warning" not in out, "--github --strict: ::error instead")
+    check(out.count("::error file=") == 15 and "::warning" not in out, "--github --strict: ::error instead")
     with tempfile.TemporaryDirectory() as tmp:
         summary = os.path.join(tmp, "summary.md")
         with open(summary, "w", encoding="utf-8") as fh:
@@ -112,8 +124,9 @@ def main():
         with open(summary, encoding="utf-8") as fh:
             text = fh.read()
         check(text.startswith("before\n"), "--summary appends")
-        check("| Crop plan (PLAN) `plan.md` | 11 | 4 | 2 | 2 | 3 |" in text, "summary table row per area")
-        check("| **Total** | **13** | **5** | **2** | **2** | **4** |" in text, "summary total row")
+        check("| Crop plan (PLAN) `plan.md` | 12 | 5 | 2 | 2 | 3 |" in text, "summary table row per area")
+        check("| **Total** | **15** | **6** | **2** | **2** | **5** |" in text, "summary total row")
+        check("**Todo, but a test names it** (drop `[todo]`?): `PLAN-042`" in text, "summary todo hint")
 
         code, out, err = run(cwd=tmp)
         check(code == 2 and "no specs folder" in err, f"no specs folder: exit 2 (got {code})")
@@ -125,11 +138,17 @@ def main():
         os.makedirs(specs)
         code, out, err = run("--strict", cwd=tmp)
         check(code == 1 and "no area files" in out, "a specs folder without area files is a problem")
+        check("no README.md" in out, "a specs folder without README.md is a problem")
+        with open(os.path.join(specs, "README.md"), "w", encoding="utf-8") as fh:
+            fh.write("# Specs\n\n- [other.md](other.md): OTHER\n")
         with open(os.path.join(specs, "misc.md"), "w", encoding="utf-8") as fh:
             fh.write("# Misc\n\n- **MISC-001** Something. [manual]\n")
         code, out, err = run("--strict", cwd=tmp)
         check(code == 1 and "misc.md:1: the title must be" in out, "a title without (PREFIX) is a problem")
         check("no tests folder" in out, "a missing tests folder is a note")
+        check("README.md: the index doesn't name the area file misc.md" in out, "an area missing from the index")
+        with open(os.path.join(specs, "README.md"), "w", encoding="utf-8") as fh:
+            fh.write("# Specs\n\n- [misc.md](misc.md): MISC\n")
         with open(os.path.join(specs, "misc.md"), "w", encoding="utf-8") as fh:
             fh.write("# Misc (MISC)\n\n- **MISC-001** Something. [manual]\n")
         code, out, err = run("--strict", cwd=tmp)
