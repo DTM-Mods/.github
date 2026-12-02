@@ -11,6 +11,9 @@ Quick questions are easier on the [DTM Discord](https://discord.gg/2GTU9hAa3Q).
 ## Pull requests
 
 - Keep to **Lua 5.1**: the game doesn't understand newer Lua (no `goto`, `//`, `&`, `|`).
+- Write **American English**, never British: color, center, plow, tire, organize; cover crop, not `catch crop`; corn,
+  not `maize`. In-game texts, descriptions, docs and release notes alike. The list is in
+  [`ci/README.md`](ci/README.md#american-english).
 - No `pcall` / `xpcall`: GIANTS' ModHub check refuses them. Check for `nil` instead.
 - Test your change in the game before you open the pull request, in multiplayer too if it touches
   anything that syncs between players.

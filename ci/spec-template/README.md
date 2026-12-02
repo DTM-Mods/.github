@@ -11,3 +11,6 @@ struck through and stays (`~~**SET-012**~~ Retired in 1.2.0.0, replaced by SET-0
 | [settings.md](settings.md) | The settings page | `SET-` |
 
 Tags at the end of a requirement: `[manual]` only checkable in the game (no test needed), `[todo]` planned, not built.
+
+Written in American English, like everything the player reads (color, center, plow; cover crop, not `catch crop`):
+the spec check reports British spellings and terms.

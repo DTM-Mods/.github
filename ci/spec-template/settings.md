@@ -14,7 +14,7 @@ ten per section so related requirements can go in between later. Comments like t
 - **SET-003** Values are saved with the savegame and read back when it loads.
 
 ## Multiplayer
-- **SET-010** Only the server's admin can change a setting; other players see it greyed out.
+- **SET-010** Only the server's admin can change a setting; other players see it grayed out.
 - **SET-011** A change reaches every connected player, and players who join later get the current values.
 - **SET-012** The page fits on screen at 1280x720 without overlapping the game's own options. [manual]
 - **SET-013** Each setting has a tooltip in every language the mod speaks. [todo]

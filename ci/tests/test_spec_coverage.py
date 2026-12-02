@@ -5,7 +5,9 @@
 
 Every list item in spec_fixture/docs/specs/*.md is one case; this script knows what the checker must say about
 each, runs it the way a mod's CI does (from the mod's root, as a separate process) and checks the exit codes,
-the report, the GitHub annotations and the step summary. It also checks that ci/spec-template parses cleanly.
+the report, the GitHub annotations and the step summary. The fixture is also a small mod (modDesc.xml, an English
+l10n file, a README) for the American English check (ci/american_english.py). It also checks that ci/spec-template
+parses cleanly and is in American English.
 """
 import importlib.util
 import os
@@ -16,6 +18,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 CI = os.path.dirname(HERE)
 SCRIPT = os.path.join(CI, "spec_coverage.py")
+ENGLISH = os.path.join(CI, "american_english.py")
 FIXTURE = os.path.join(HERE, "spec_fixture")
 TEMPLATE = os.path.join(CI, "spec-template")
 
@@ -36,8 +39,8 @@ def load():
     return module
 
 
-def run(*args, cwd=FIXTURE):
-    p = subprocess.run([sys.executable, SCRIPT] + list(args), cwd=cwd, capture_output=True, text=True,
+def run(*args, cwd=FIXTURE, script=SCRIPT):
+    p = subprocess.run([sys.executable, script] + list(args), cwd=cwd, capture_output=True, text=True,
                        encoding="utf-8", errors="replace")
     return p.returncode, p.stdout, p.stderr
 
@@ -55,7 +58,7 @@ def main():
     old = os.getcwd()
     os.chdir(FIXTURE)
     try:
-        report = sc.analyse("docs/specs", "tests")
+        report = sc.analyse("docs/specs", "tests", root=".")
     finally:
         os.chdir(old)
     st = statuses(report)
@@ -67,6 +70,7 @@ def main():
     check(st.get("STORE-010") == "covered", "a requirement cited in a comment is covered")
     check(st.get("PLAN-046") == "covered", "test_PLAN_046 (an underscore for the dash) covers PLAN-046")
     check(st.get("PLAN-040") == "manual", "[manual] without a test is manual")
+    check(st.get("PLAN-047") == "manual", "[manual] at the end of a line")
     check(st.get("PLAN-044") == "manual", "a [manual] tag at the end of a continuation line counts")
     check(st.get("PLAN-041") == "todo", "[todo] is todo")
     check(st.get("PLAN-042") == "todo", "[todo] stays todo when a test names it")
@@ -75,7 +79,7 @@ def main():
     check("PLAN-012" not in st and "PLAN-013" not in st, "retired requirements aren't counted")
     check(report.retired() == 2, f"2 retired requirements (got {report.retired()})")
     check(not ({"PLAN-077", "PLAN-078"} & set(st)), "code blocks and HTML comments are skipped")
-    check(len(st) == 15, f"15 active requirements (got {len(st)}: {sorted(st)})")
+    check(len(st) == 16, f"16 active requirements (got {len(st)}: {sorted(st)})")
     check("OLD-001" not in st and any("old/notes.md is in a subfolder" in n for n in report.notes),
           "an .md file in a subfolder isn't read, and the report notes it")
     plan = report.areas[0]
@@ -97,35 +101,50 @@ def main():
     check(problem_with(report, "plan_test.lua:6", "PALN-043", "did you mean PLAN-043"),
           "a cited prefix one letter off a real one is reported as a typo")
     check(not problem_with(report, "PLAY"), "PLAY_100 in code (underscore, unknown prefix) is no typo")
-    check(not problem_with(report, "README.md"), "the fixture's index names both area files")
-    check(len(report.problems) == 10, f"10 problems (got {len(report.problems)})")
+    check(not problem_with(report, "the index doesn't name"), "the fixture's index names both area files")
+    # American English, in the specs and the mod's English texts
+    check(problem_with(report, "docs/specs/plan.md:45", "'colour' is British English", "'color'"),
+          "a British spelling in a spec is a problem")
+    check(problem_with(report, "modDesc.xml:9", "'catch crop'", "'cover crop'"),
+          "a British term in the modDesc description, on its own line of the description")
+    check(problem_with(report, "translations/translation_en.xml:4", "'colour'"),
+          "a British spelling in an English l10n value")
+    check(len(problem_with(report, "translation_en.xml")) == 1, "l10n keys (ui_colour) aren't checked")
+    check(problem_with(report, "README.md:3", "'Organise'", "'Organize'"), "a British spelling in the README, case kept")
+    check(not problem_with(report, "plough") and len(problem_with(report, "README.md:")) == 1,
+          "markdown code (spans and fenced blocks) isn't checked")
+    check(report.british == 4, f"4 British words (got {report.british})")
+    check(len(report.problems) == 14, f"14 problems (got {len(report.problems)})")
     lines = [(p.file, p.line) for p in report.problems if p.file.startswith("docs/")]
     check(lines == sorted(lines), "the specs' problems come in file and line order")
 
     # the command line, as CI runs it
     code, out, err = run()
     check(code == 0, f"without --strict untested and problems are a report: exit 0 (got {code}) {err}")
-    check("5 untested, 10 problem(s)" in out, "the report ends with the totals")
+    check("5 untested, 14 problem(s)" in out, "the report ends with the totals")
     check("todo, but a test names it (drop [todo]?): PLAN-042" in out, "a todo that a test names is a hint")
     check("untested: PLAN-043, PLAN-045, PLAN-034" in out, "the report lists the untested IDs per area")
     code, out, err = run("--strict")
     check(code == 1, f"--strict fails on untested requirements and problems: exit 1 (got {code})")
     code, out, err = run("--github")
-    check(out.count("::warning file=") == 15, "--github: one ::warning per untested requirement and problem")
+    check(out.count("::warning file=") == 19, "--github: one ::warning per untested requirement and problem")
     check("::warning file=docs/specs/plan.md,line=14,title=Untested requirement::PLAN-043" in out,
           "an annotation points at the requirement's file and line")
+    check("::warning file=modDesc.xml,line=9,title=American English::'catch crop'" in out,
+          "a British word gets an 'American English' annotation")
     code, out, err = run("--github", "--strict")
-    check(out.count("::error file=") == 15 and "::warning" not in out, "--github --strict: ::error instead")
+    check(out.count("::error file=") == 19 and "::warning" not in out, "--github --strict: ::error instead")
     with tempfile.TemporaryDirectory() as tmp:
-        summary = os.path.join(tmp, "summary.md")
+        os.makedirs(os.path.join(tmp, "out"))
+        summary = os.path.join(tmp, "out", "summary.md")   # not in the mod's root: its .md files are checked
         with open(summary, "w", encoding="utf-8") as fh:
             fh.write("before\n")
         run("--summary", summary)
         with open(summary, encoding="utf-8") as fh:
             text = fh.read()
         check(text.startswith("before\n"), "--summary appends")
-        check("| Crop plan (PLAN) `plan.md` | 12 | 5 | 2 | 2 | 3 |" in text, "summary table row per area")
-        check("| **Total** | **15** | **6** | **2** | **2** | **5** |" in text, "summary total row")
+        check("| Crop plan (PLAN) `plan.md` | 13 | 5 | 3 | 2 | 3 |" in text, "summary table row per area")
+        check("| **Total** | **16** | **6** | **3** | **2** | **5** |" in text, "summary total row")
         check("**Todo, but a test names it** (drop `[todo]`?): `PLAN-042`" in text, "summary todo hint")
 
         code, out, err = run(cwd=tmp)
@@ -159,6 +178,19 @@ def main():
     check(template.areas and not template.problems,
           "ci/spec-template parses without problems: " + "; ".join(p.text for p in template.problems))
     check(template.requirements() > 0, "ci/spec-template has example requirements")
+
+    # american_english.py on its own
+    code, out, err = run("--mod", ".", script=ENGLISH)
+    check(code == 1 and "4 British spelling(s) or term(s)" in out, f"american_english.py --mod: 4 hits, exit 1 ({code})")
+    code, out, err = run(os.path.join(TEMPLATE, "README.md"), os.path.join(TEMPLATE, "settings.md"), script=ENGLISH)
+    check(code == 0, f"american_english.py on the template: nothing, exit 0 ({code}) {out}")
+    en = sys.modules.get("american_english")
+    found = {uk: us for _, uk, us in en.find(
+        "Colours, CENTRE, fertiliser, analysed, travelled, maize, Catch-crop, oilseed rape. "
+        "Same in both: analyses, exercise, promise, advertise, acre, parameter, spelt, ui_colour, ColourPicker")}
+    check(found == {"Colours": "Colors", "CENTRE": "CENTER", "fertiliser": "fertilizer", "analysed": "analyzed",
+                    "travelled": "traveled", "maize": "corn", "Catch-crop": "Cover crop", "oilseed rape": "canola"},
+          f"the word list finds UK words, keeps their case and leaves the shared ones alone (got {found})")
 
     print(f"\n{len(failures)} failure(s)" if failures else "\nAll spec_coverage checks passed")
     return 1 if failures else 0

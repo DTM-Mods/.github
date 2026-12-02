@@ -7,7 +7,8 @@ Shared checks and releases for every FS25 mod repository in DTM-Mods.
 | `../.github/workflows/fs25-mod.yml` | The reusable workflow. Each mod repo calls it from its own `.github/workflows/build.yml` |
 | `fs25_mod.py` | Checks the mod and builds the zip (run `python fs25_mod.py --help`) |
 | `check_repo.py` | Checks this repository itself: scripts, YAML, the lists below, the icons. `../.github/workflows/check.yml` runs it on every push, and builds four real mods with the pushed `fs25_mod.py` |
-| `spec_coverage.py` | Lists the requirements in a mod's specs that no test names (see [Specs](#specs)). `tests/` holds its self-test, which `check.yml` runs |
+| `spec_coverage.py` | Lists the requirements in a mod's specs that no test names, and checks the mod's English (see [Specs](#specs)). `tests/` holds its self-test, which `check.yml` runs |
+| `american_english.py` | The [American English](#american-english) check the spec check runs: British spellings and terms, with the American word. Also runs on its own |
 | `spec-template/` | The `docs/specs` a mod starts its specs from |
 | `push_checked.ps1` | How to push to `main` here: `main` only takes a commit that passed the check, so this pushes to the branch `next`, waits for the check and then moves `main` up |
 | `itch.json`, `kingmods.json`, `modhub.json` | Where each mod is published besides GitHub (see the sections below) |
@@ -208,7 +209,8 @@ markdown table to FILE. It prints per area file the requirements, covered, manua
 then the **problems**: an ID defined twice, an ID with another area's prefix, a test naming an ID that no spec
 defines (a typo, or retired) or a prefix one letter off a real one, a list item that looks like a requirement but
 doesn't parse (`**PLAN-31**`, no bold, bold over the whole text), an unknown tag, an area file without its
-`# Area name (PREFIX)` title or missing from the index, no `README.md`. Problems only fail with `--strict`.
+`# Area name (PREFIX)` title or missing from the index, no `README.md`, and every British spelling or term
+(see [American English](#american-english)). Problems only fail with `--strict`.
 Exit 2: no specs folder, or wrong arguments.
 
 ### In CI
@@ -228,12 +230,44 @@ The check runs after the mod's tests (`test-command`) and puts its table on the 
 build; `strict` makes them errors and fails the build. Start with `report`, and switch to `strict` once nothing is
 left untested.
 
+### American English
+
+**Every DTM mod is written in American English, never British**: in-game texts, the modDesc title and description,
+specs, READMEs, release notes. Not only spellings but terms: **cover crop**, not `catch crop`.
+
+| British | American |
+|---------|----------|
+| `colour`, `behaviour`, `favourite`, `neighbour` | color, behavior, favorite, neighbor |
+| `centre`, `metre`, `litre`, `fibre` | center, meter, liter, fiber |
+| `organise`, `optimise`, `fertiliser`, `analyse` | organize, optimize, fertilizer, analyze |
+| `travelled`, `cancelled`, `labelled`, `modelling` | traveled, canceled, labeled, modeling |
+| `tyre`, `plough`, `grey`, `aluminium`, `licence`, `programme`, `catalogue`, `dialogue` | tire, plow, gray, aluminum, license, program, catalog, dialog |
+| `whilst`, `amongst`, `learnt` | while, among, learned |
+| `catch crop`, `maize`, `oilseed rape` / `rapeseed`, `muck spreader`, `silage clamp` | cover crop, corn, canola, manure spreader, bunker silo |
+| `lorry`, `petrol`, `windscreen`, `spanner`, `fortnight` | truck, gasoline, windshield, wrench, two weeks |
+
+The spec check reports each one as a problem on its file and line, with the American word: in `docs/specs/`, every
+`<en>` in modDesc.xml, the values of the English l10n file (`<l10n filenamePrefix>_en.xml`) and the `.md` files in
+the mod's root and under `docs/`. Code isn't checked (markdown code spans and blocks, Lua, l10n keys): a key such as
+`ui_colour` or a savegame key can't simply be renamed, because players' saves and settings use it. Change the text
+the player reads and leave the key. To quote a British word on purpose (a name, an example like the table above),
+put it in a code span: `` `catch crop` ``.
+
+The full list is in [`american_english.py`](american_english.py) (add a word there when you meet a new one). It also
+runs on its own, on a whole mod or on any file:
+
+```
+python ..\.github\ci\american_english.py --mod .
+python ..\.github\ci\american_english.py scripts\FarmGui.lua
+```
+
 ### Working this way
 
-1. **Spec first**: a request or a bug becomes a new or changed requirement (a new number for new behaviour).
+1. **Spec first**: a request or a bug becomes a new or changed requirement (a new number for new behavior).
 2. **Then the code and the tests**: the test names the ID it checks. Something only the game can show gets
    `[manual]`; something agreed but not built yet gets `[todo]`.
 3. **Retire, never delete**: strike a dropped requirement through and say what replaced it; its number stays taken.
+4. **American English** in the specs and everything the player reads (see above).
 
 ## itch.io
 

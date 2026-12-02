@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<modDesc descVersion="116">
+    <title>
+        <en>Crop Planner</en>
+        <de>Anbauplaner</de>
+    </title>
+    <description>
+        <en><![CDATA[Plans your fields.
+Suggests a catch crop after the harvest.]]></en>
+        <de><![CDATA[Plant deine Felder.]]></de>
+    </description>
+    <l10n filenamePrefix="translations/translation"/>
+</modDesc>

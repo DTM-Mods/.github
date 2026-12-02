@@ -42,3 +42,4 @@ The crop plan of the fixture mod. Every list item below is one case of the self-
 
 ## Named by a test function
 - **PLAN-046** Covered by test_PLAN_046 in plan_test.lua: an underscore counts as the dash.
+- **PLAN-047** Each field shows its colour on the map. [manual]

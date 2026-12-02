@@ -34,6 +34,12 @@ What it reports
   A requirement tagged [todo] counts as todo even when a test names it (listed as a hint: is the tag stale?);
   [manual] with a test counts as covered.
 
+American English
+  Every DTM mod is written in American English (color, center, plow, organize; cover crop, not catch crop).
+  The spec check reports British spellings and terms as problems: in the specs, and in the mod's English
+  texts (modDesc.xml <en>, the English l10n file's values, the .md files in the mod's root and under docs/).
+  The word list and the rules are in american_english.py (next to this script), which also runs on its own.
+
 Options
   --strict      exit 1 when a requirement is untested or there is a problem (without it both are a report)
   --summary F   append a markdown table to F (in GitHub Actions: --summary "$GITHUB_STEP_SUMMARY")
@@ -49,6 +55,9 @@ import os
 import re
 import sys
 from dataclasses import dataclass, field
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import american_english  # noqa: E402  (next to this script)
 
 PREFIX = r"[A-Z][A-Z0-9]{1,7}"
 ID = PREFIX + r"-[0-9]{3,}"
@@ -104,6 +113,7 @@ class Problem:
     file: str
     line: int
     text: str
+    title: str = "Spec problem"
 
 
 @dataclass
@@ -114,6 +124,7 @@ class Report:
     problems: list = field(default_factory=list)
     notes: list = field(default_factory=list)
     test_files: int = 0
+    british: int = 0                                  # problems from the American English check
     citations: dict = field(default_factory=dict)   # ID -> [(file, line)]
     near: dict = field(default_factory=dict)        # cited ID, prefix one letter off -> (prefix, [(file, line)])
 
@@ -294,7 +305,9 @@ def scan_tests(tests_dir, prefixes):
     return cites, near, count
 
 
-def analyse(specs_dir, tests_dir):
+def analyse(specs_dir, tests_dir, root=None):
+    """The report for specs_dir and tests_dir; root: the mod's folder, for the American English check of its
+    English texts (None: only the specs are checked)."""
     report = Report(shown(specs_dir), shown(tests_dir))
     names = sorted(n for n in os.listdir(specs_dir)
                    if n.lower().endswith(".md") and n.lower() != "readme.md"
@@ -365,7 +378,10 @@ def analyse(specs_dir, tests_dir):
         more = f" (and {len(where) - 1} more place(s))" if len(where) > 1 else ""
         report.problems.append(Problem(file, line, f"cites {rid}: no spec uses the prefix {prefix}, "
                                                    f"did you mean {known}-{number}?{more}"))
-    # the specs' problems first, by file and line; then the tests'
+    for hit in american_english.scan_mod(root, extra_dirs=(specs_dir,)):
+        report.problems.append(Problem(hit.file, hit.line, hit.message(), "American English"))
+    report.british = sum(1 for p in report.problems if p.title == "American English")
+    # the specs' problems first, by file and line; then the tests' and the mod's texts
     report.problems.sort(key=lambda p: (not p.file.startswith(report.specs), p.file, p.line))
     return report
 
@@ -461,7 +477,7 @@ def print_annotations(report, strict):
                 emit(r.file, r.line, "Untested requirement",
                      f"{r.id} has no test: no file under {report.tests} names it")
     for p in report.problems:
-        emit(p.file, p.line, "Spec problem", p.text)
+        emit(p.file, p.line, p.title, p.text)
 
 
 def main(argv=None):
@@ -482,7 +498,7 @@ def main(argv=None):
         kind = "error" if a.strict else "warning"
         print(f"::{kind}::{msg}" if a.github else f"ERROR: {msg}", file=sys.stderr)
         return 2
-    report = analyse(a.specs, a.tests)
+    report = analyse(a.specs, a.tests, root=".")
     print_report(report, a.strict)
     if a.github:
         print_annotations(report, a.strict)

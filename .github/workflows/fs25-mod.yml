@@ -42,7 +42,7 @@ on:
         type: string
         default: ""
       spec-check:
-        description: "Spec coverage (ci/spec_coverage.py), after the tests: 'report' lists requirements no test names as warnings and never fails; 'strict' fails on an untested requirement or a spec problem. Default: off."
+        description: "Spec coverage (ci/spec_coverage.py), after the tests: 'report' lists requirements no test names, spec problems and British spellings (DTM mods use American English) as warnings and never fails; 'strict' fails on any of them. Default: off."
         type: string
         default: ""
       spec-dir:
