@@ -132,6 +132,43 @@ Line endings: these repos use `core.autocrlf=true`, and LF files from tools only
 
    It must be green. If it fails, read `gh run view <id> -R DTM-Mods/<repo> --log-failed`, fix, and push again.
 
+## Repositories that aren't mods
+
+The same rules apply to DTM's other code: `dtm-server` (the server's PowerShell scripts), `.github` (the shared
+build), `_tools` (DTM-Mods/dtm-tools: release, promote and upload tools), `dtm-launcher` (the players' launcher) and
+the build scripts of `dtmmods.com`. Sections 1 to 7 hold, with these differences:
+- **What to spec:** what each script does, as its users see it: what it reads, what it writes or sends and when, the
+  decisions it makes (which build goes live, which mods a player must download), its safety rules (what it must
+  never do, what it checks first) and how it fails. For dtmmods.com, spec the build scripts and what the built site
+  contains, not the design.
+- **Tests stay offline.** Never run anything against the real server, SFTP, Discord webhooks, GitHub releases, the
+  live website or a player's game. Stub them (a fake SFTP client, a temp folder for `C:\DTM`, a recorded webhook).
+  Never run a setup, deploy or update script for real. Keep the repo's own test runner and add to it; citations work
+  in any file type (`.ps1` included).
+- **CI:** add a step to the repo's own check workflow (`shell: bash` on Windows runners) that fetches the checker
+  from this repository and runs it strictly:
+
+  ```yaml
+      - name: Spec coverage
+        shell: bash
+        run: |
+          mkdir -p .dtm-ci
+          for f in spec_coverage.py american_english.py; do
+            curl -fsSL "https://raw.githubusercontent.com/DTM-Mods/.github/main/ci/$f" -o ".dtm-ci/$f"
+          done
+          python .dtm-ci/spec_coverage.py --strict --github --summary "$GITHUB_STEP_SUMMARY"
+  ```
+
+  In `.github` itself, `check.yml` runs `python3 ci/spec_coverage.py --strict --github` directly.
+- **American English** in everything people read: READMEs, the website's texts (`content/*.json`, the HTML), the
+  launcher's windows and messages, the Discord posts the scripts send.
+- **Pushing:** there is no version or tag rule, but:
+  - **dtmmods.com:** a push to `main` deploys the live site. Build it locally the way its README says and look at
+    the result before you push.
+  - **.github:** push only with `ci/push_checked.ps1`. Every mod builds with this repository.
+  - **A repo checked out on another branch:** do your work on `main` and leave the branch and its pull request alone.
+    Switch back to that branch when you're done.
+
 ## 7. Report
 - Requirements: total, covered, manual, todo, per area; the tests; the test command; the mutation check result.
 - British words fixed (count, examples).
