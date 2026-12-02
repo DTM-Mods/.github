@@ -10,6 +10,7 @@ Shared checks and releases for every FS25 mod repository in DTM-Mods.
 | `spec_coverage.py` | Lists the requirements in a mod's specs that no test names, and checks the mod's English (see [Specs](#specs)). `tests/` holds its self-test, which `check.yml` runs |
 | `american_english.py` | The [American English](#american-english) check the spec check runs: British spellings and terms, with the American word. Also runs on its own |
 | `spec-template/` | The `docs/specs` a mod starts its specs from |
+| `sdd-playbook.md` | How a mod gets onto specs, step by step (for people and agents) |
 | `push_checked.ps1` | How to push to `main` here: `main` only takes a commit that passed the check, so this pushes to the branch `next`, waits for the check and then moves `main` up |
 | `itch.json`, `kingmods.json`, `modhub.json` | Where each mod is published besides GitHub (see the sections below) |
 | `discord_emojis.py` | The DTM Discord's custom emojis for every post (releases, test builds, issues, upstream, downloads), with the emoji table. The workflows download it from `main` (see below) |
@@ -177,7 +178,7 @@ What the module is for, in two or three sentences.
 - Fenced code blocks and `<!-- comments -->` in an area file are skipped.
 
 Start from [`spec-template/`](spec-template/): copy its files into the mod's `docs/specs/` and rename
-`settings.md` after the area.
+`settings.md` after the area. Putting a whole mod on specs, step by step: [`sdd-playbook.md`](sdd-playbook.md).
 
 ### How tests cite requirements
 
@@ -248,7 +249,9 @@ specs, READMEs, release notes. Not only spellings but terms: **cover crop**, not
 
 The spec check reports each one as a problem on its file and line, with the American word: in `docs/specs/`, every
 `<en>` in modDesc.xml, the values of the English l10n file (`<l10n filenamePrefix>_en.xml`) and the `.md` files in
-the mod's root and under `docs/`. Code isn't checked (markdown code spans and blocks, Lua, l10n keys): a key such as
+the mod's root, under `docs/` and under `modhub/` (the ModHub description). English in vehicle and placeable XML and
+in Lua strings isn't scanned: check it by hand (see [the playbook](sdd-playbook.md#3-american-english)). Code isn't
+checked (markdown code spans and blocks, Lua, l10n keys): a key such as
 `ui_colour` or a savegame key can't simply be renamed, because players' saves and settings use it. Change the text
 the player reads and leave the key. To quote a British word on purpose (a name, an example like the table above),
 put it in a code span: `` `catch crop` ``.

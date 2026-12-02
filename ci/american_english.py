@@ -9,7 +9,8 @@ not catch crop; corn, not maize; truck, not lorry. spec_coverage.py runs this ch
     python american_english.py FILE...        any text files (.md, .xml, .lua, ...)
 
 The mod's English texts: every <en> in modDesc.xml (title, description, l10n), the values (never the keys) in
-the English l10n file (<l10n filenamePrefix="...">_en.xml), and the .md files in the mod's root and under docs/.
+the English l10n file (<l10n filenamePrefix="...">_en.xml), and the .md files in the mod's root, under docs/ and
+under modhub/ (the ModHub description).
 Code in markdown (`inline` and fenced blocks) is skipped: names in code can't always change (savegame keys,
 l10n keys, the game's API). Exit code 1 when it finds something.
 Python 3.8+, standard library only.
@@ -214,7 +215,7 @@ def mod_files(root, extra_dirs=()):
             if os.path.isfile(en):
                 out.append((en, "l10n"))
     md_files = [os.path.join(root, n) for n in sorted(os.listdir(root)) if n.lower().endswith(".md")]
-    for top in (os.path.join(root, "docs"),) + tuple(extra_dirs):
+    for top in (os.path.join(root, "docs"), os.path.join(root, "modhub")) + tuple(extra_dirs):
         for dirpath, dirnames, filenames in os.walk(top):
             dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))
             md_files += [os.path.join(dirpath, n) for n in sorted(filenames) if n.lower().endswith(".md")]
