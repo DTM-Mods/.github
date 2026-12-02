@@ -41,6 +41,7 @@ So this repository checks itself ([`check.yml`](.github/workflows/check.yml)) on
 - the lists in `ci/` only name mods from the organization page, and every itch.io page in `itch.json` exists
 - every mod on the organization page has a 256x256 icon in `assets/icons/`
 - the pushed `ci/fs25_mod.py` checks and builds four real mods (a script mod, a placeable, a vehicle and a fork)
+- the spec coverage checker `ci/spec_coverage.py` passes its self-test (`ci/tests/test_spec_coverage.py`)
 
 **`main` only takes a commit that passed this check** (the ruleset "Checked before main"). A plain `git push` to
 `main` is refused. Push the checked way instead:

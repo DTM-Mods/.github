@@ -7,6 +7,8 @@ Shared checks and releases for every FS25 mod repository in DTM-Mods.
 | `../.github/workflows/fs25-mod.yml` | The reusable workflow. Each mod repo calls it from its own `.github/workflows/build.yml` |
 | `fs25_mod.py` | Checks the mod and builds the zip (run `python fs25_mod.py --help`) |
 | `check_repo.py` | Checks this repository itself: scripts, YAML, the lists below, the icons. `../.github/workflows/check.yml` runs it on every push, and builds four real mods with the pushed `fs25_mod.py` |
+| `spec_coverage.py` | Lists the requirements in a mod's specs that no test names (see [Specs](#specs)). `tests/` holds its self-test, which `check.yml` runs |
+| `spec-template/` | The `docs/specs` a mod starts its specs from |
 | `push_checked.ps1` | How to push to `main` here: `main` only takes a commit that passed the check, so this pushes to the branch `next`, waits for the check and then moves `main` up |
 | `itch.json`, `kingmods.json`, `modhub.json` | Where each mod is published besides GitHub (see the sections below) |
 | `discord_emojis.py` | The DTM Discord's custom emojis for every post (releases, test builds, issues, upstream, downloads), with the emoji table. The workflows download it from `main` (see below) |
@@ -121,6 +123,8 @@ Every mod repo has the same `build.yml`; only the settings under `with:` differ.
 | `zip-name` | Box Truck, Brandt | The mod's real zip name when it differs from the repo name. Never change it for a released mod: savegames know the mod by it. |
 | `max-files` | Courseplay, AutoDrive | `0` turns off the GIANTS ModHub 128-file limit |
 | `test-command` | PRX9000, AutoDrive | Extra tests, run after the build |
+| `spec-check` | nobody yet | `report` or `strict`: spec coverage after the tests (see [Specs](#specs)). Off when empty |
+| `spec-dir`, `spec-tests` | nobody yet | With `spec-check`: the specs folder (default `docs/specs`) and the tests folder (default `tests`) |
 | `build-command` | AutoDrive, Logistics Hub | The mod's own build tool instead of zipping the repo (the checks still run first). It must write `dist/<name>.zip`; it gets `$BUILD_VERSION`. |
 | `zips` | Logistics Hub | Several zip names in one release (`FS25_LogisticsHub FS25_PalletDepot`) |
 | `version-suffix` | AutoDrive | A build number after the modDesc version in tags: `-od\.[0-9]+` allows `v3.0.1.4-od.57` |
@@ -130,6 +134,98 @@ Every mod repo has the same `build.yml`; only the settings under `with:` differ.
 | `auto-release` | AutoDrive, Courseplay, Better Contracts | `false`: a new modDesc version doesn't release itself; push a tag by hand. Always off with `version-suffix`. |
 | `prerelease` | nobody | `false`: releases go straight out as full releases (skipping the test build) |
 | `test-tag` | everyone | Set by the Run workflow button (see above) |
+
+## Specs
+
+A mod can describe what it must do as numbered requirements, and have its offline tests say which requirement
+they check. `spec_coverage.py` then lists the requirements that no test covers. New work (a player's request, a
+fix) starts as a change to the spec.
+
+### The format
+
+The specs live in the mod at `docs/specs/` (not shipped: `docs/` never goes into the zip):
+
+- `README.md`: the index, one line per area file and what its ID prefix means. The checker doesn't read it.
+- one file per area, e.g. `docs/specs/plan.md`: a title `# <Area name> (<PREFIX>)`, a short intro, then `##`
+  sections with one requirement per list item:
+
+```markdown
+# Crop plan (PLAN)
+What the module is for, in two or three sentences.
+
+## Suggestions
+- **PLAN-030** Suggestions propose a crop for every open year of every own field, up to the years planned.
+- **PLAN-031** Apply puts only the selected suggestion into the plan and says which field, year and crop went in.
+- **PLAN-040** The suggestion list scrolls with the mouse wheel. [manual]
+- **PLAN-041** Suggestions can be sorted by profit per hour. [todo]
+- ~~**PLAN-012**~~ Retired in 1.3.3.1, replaced by PLAN-031.
+```
+
+- **ID** = `PREFIX-NNN`: the prefix is 2 to 8 capital letters or digits starting with a letter, then three or more
+  digits. Unique within the mod. The ID is bold, right after the dash.
+- **Tags** at the end of the line: `[manual]` only checkable in the game (counts as covered without a test, listed
+  separately); `[todo]` planned, not built (not counted as untested, even when a test names it).
+- A requirement may go on over **indented lines** under its list item; its tag may then stand at the end of the last.
+- **Never reuse a number, never delete**: a dropped requirement stays as a struck-through line (`~~**PLAN-012**~~
+  Retired in ..., replaced by ...`). The checker ignores retired requirements, but a test that still names one is a
+  problem.
+- Fenced code blocks and `<!-- comments -->` in an area file are skipped.
+
+Start from [`spec-template/`](spec-template/): copy its files into the mod's `docs/specs/` and rename
+`settings.md` after the area.
+
+### How tests cite requirements
+
+A test covers a requirement when any file under the mod's tests folder contains its ID as text, in any file type:
+
+```python
+check(ok, "PLAN-031 Apply says which field, year and crop went in")
+# covers PLAN-031, PLAN-032
+```
+```lua
+-- covers PLAN-040
+```
+
+Only IDs whose prefix the specs use count, so `SHA-256` in a test is no citation.
+
+### Running the checker
+
+From the mod's root (Python 3.8 or newer, nothing to install):
+
+```
+python ..\.github\ci\spec_coverage.py               report: exit 0 even with untested requirements
+python ..\.github\ci\spec_coverage.py --strict      exit 1 on any untested requirement or problem
+```
+
+`--specs DIR` and `--tests DIR` change the folders (default `docs/specs` and `tests`), `--summary FILE` appends a
+markdown table to FILE. It prints per area file the requirements, covered, manual, todo and untested (with their IDs),
+then the **problems**: an ID defined twice, a test naming an ID that no spec defines (a typo, or retired), a list item
+that looks like a requirement but doesn't parse (`**PLAN-31**`, no bold, bold over the whole text), an unknown tag, an
+area file without its `# Area name (PREFIX)` title. Exit 2: no specs folder, or wrong arguments.
+
+### In CI
+
+Off unless the mod's `build.yml` turns it on:
+
+```yaml
+    with:
+      test-tag: ${{ inputs.test-tag || '' }}
+      spec-check: report        # or strict
+      # spec-dir: docs/specs    # only when the specs are somewhere else
+      # spec-tests: tests       # only when the tests are somewhere else
+```
+
+The check runs after the mod's tests (`test-command`) and puts its table on the run's summary page.
+`report` turns each untested requirement and problem into a warning on its file and line and never fails the
+build; `strict` makes them errors and fails the build. Start with `report`, and switch to `strict` once nothing is
+left untested.
+
+### Working this way
+
+1. **Spec first**: a request or a bug becomes a new or changed requirement (a new number for new behaviour).
+2. **Then the code and the tests**: the test names the ID it checks. Something only the game can show gets
+   `[manual]`; something agreed but not built yet gets `[todo]`.
+3. **Retire, never delete**: strike a dropped requirement through and say what replaced it; its number stays taken.
 
 ## itch.io
 

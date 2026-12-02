@@ -11,6 +11,7 @@
 #   - modDesc.xml, XML/i3d and file-reference checks, GIANTS ModHub limits and the GIANTS ModHub
 #     (TestRunner) rules that can be checked without the game (ci/fs25_mod.py)
 #   - builds the zip and keeps it as a download on the run page for 14 days
+#   - the mod's own tests (test-command) and, when the mod opts in (spec-check), its spec coverage
 # Releases (automatic): when a push to the default branch raises <version> in modDesc.xml to a
 # version that has no tag yet, or when a tag v<version> is pushed by hand, it also:
 #   - tags the commit v<version> and publishes a PRE-RELEASE (a test build) with the zip and its SHA-256
@@ -40,6 +41,18 @@ on:
         description: "Optional extra test command, run from the repository root after the checks and the build"
         type: string
         default: ""
+      spec-check:
+        description: "Spec coverage (ci/spec_coverage.py), after the tests: 'report' lists requirements no test names as warnings and never fails; 'strict' fails on an untested requirement or a spec problem. Default: off."
+        type: string
+        default: ""
+      spec-dir:
+        description: "With spec-check: the specs folder"
+        type: string
+        default: "docs/specs"
+      spec-tests:
+        description: "With spec-check: the folder whose files name the requirement IDs they test"
+        type: string
+        default: "tests"
       build-command:
         description: "The mod's own build, instead of zipping the repository. It must write dist/<name>.zip for every name in 'zips'. It gets $BUILD_VERSION: the release version on a tag, otherwise the modDesc version (plus -dev.<commit> when version-suffix is set)."
         type: string
@@ -193,6 +206,23 @@ jobs:
       - name: Extra tests
         if: inputs.test-command != ''
         run: ${{ inputs.test-command }}
+
+      # Only for mods that set spec-check (see ci/README.md, "Specs"): which numbered requirements in the
+      # mod's specs no test names. 'report' only warns; 'strict' fails the build like --strict.
+      - name: Spec coverage
+        if: inputs.spec-check != ''
+        env:
+          SPEC_CHECK: ${{ inputs.spec-check }}
+          SPEC_DIR: ${{ inputs.spec-dir }}
+          SPEC_TESTS: ${{ inputs.spec-tests }}
+        run: |
+          args=(--specs "$SPEC_DIR" --tests "$SPEC_TESTS" --summary "$GITHUB_STEP_SUMMARY" --github)
+          case "$SPEC_CHECK" in
+            strict) python3 .dtm-ci/ci/spec_coverage.py "${args[@]}" --strict ;;
+            report) python3 .dtm-ci/ci/spec_coverage.py "${args[@]}" \
+                      || echo "::warning title=Spec coverage::The spec check couldn't run (exit $?); spec-check: report doesn't fail the build." ;;
+            *) echo "::error::spec-check must be 'report' or 'strict', not '$SPEC_CHECK'"; exit 1 ;;
+          esac
 
       - name: Release notes
         env:

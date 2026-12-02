@@ -30,3 +30,6 @@ jobs:
       # zip-name: FS25_Name          # the mod's real zip name, when it differs from the repository name
       # max-files: 0                 # no GIANTS ModHub 128-file limit (big mods that never go to ModHub)
       # test-command: python tests/run_all.py
+      # spec-check: report             # requirements in docs/specs that no test names: 'report' warns, 'strict' fails
+      # spec-dir: docs/specs           # with spec-check: where the specs are (default docs/specs)
+      # spec-tests: tests              # with spec-check: where the tests that name the IDs are (default tests)
