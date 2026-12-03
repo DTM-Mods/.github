@@ -2,9 +2,9 @@
 
 What the shared build of every DTM mod must do, as numbered requirements: `ci/fs25_mod.py` (the checks, the zip,
 the release notes), the reusable workflow `.github/workflows/fs25-mod.yml` (when a release happens), the spec and
-American English checks, this repository's own check (`ci/check_repo.py`, `check.yml`), the Discord emoji table
-and `ci/push_checked.ps1`. The offline tests in `ci/tests/` name the IDs they check; `ci/spec_coverage.py` lists
-the requirements no test covers (`ci/README.md`, section "Specs"; the format there is itself specified in
+American English checks, this repository's own check (`ci/check_repo.py`, `check.yml`), the Discord emoji table,
+the weekly download post (`weekly-downloads.yml`) and `ci/push_checked.ps1`. The offline tests in `ci/tests/` name
+the IDs they check; `ci/spec_coverage.py` lists the requirements no test covers (`ci/README.md`, section "Specs"; the format there is itself specified in
 [spec_check.md](spec_check.md)).
 
 New work starts here: change the spec first, then the code and the tests. A requirement that is dropped is
@@ -22,6 +22,7 @@ struck through and stays (`~~**ZIP-012**~~ Retired, replaced by ZIP-016.`); its 
 | [english.md](english.md) | The American English check `american_english.py` | `ENG-` |
 | [repo_check.md](repo_check.md) | This repository's own check: `check_repo.py`, `check.yml`, the test runner | `REPO-` |
 | [emojis.md](emojis.md) | The Discord emoji table `discord_emojis.py` | `EMO-` |
+| [downloads.md](downloads.md) | The weekly download stats post `weekly-downloads.yml` | `DL-` |
 | [push.md](push.md) | Pushing to `main` here: `push_checked.ps1` | `PUSH-` |
 
 Tags at the end of a requirement: `[manual]` only checkable on GitHub itself (no offline test), `[todo]` planned,

@@ -280,7 +280,46 @@ def test_screenshots():
         check(not has(errors + warnings, "screenshot"), "HUB-026 without a <description> screenshots aren't checked")
 
 
+def test_no_modhub():
+    """One mod that breaks every kind of ModHub rule, and one basic check."""
+    with TempDir() as root:
+        base_mod(root)
+        brands = '    <brands><brand name="MyBrand" title="My" image="brand_my.png"/></brands>'
+        store_mod(root, brand="MyBrand")
+        write(root, "modDesc.xml", moddesc(version="0.9.0.0", desc_version="115", title_de="Test Mod", de=None,
+                                           icon="icon_test.png", en="Price: 1\nChangelog 0.9.0.0: x",
+                                           extra='    <storeItems><storeItem xmlFilename="item.xml"/></storeItems>\n'
+                                                 + brands + '\n    <l10n filenamePrefix="l10n/l10n"/>')
+              .replace("    </description>", "        <it>Descrizione</it>\n    </description>"))
+        for lang in ("en", "fr"):
+            write(root, f"l10n/l10n_{lang}.xml", "<l10n/>")
+        write(root, "icon_test.dds", dds(b"DXT5", 256, 256, mips=9))
+        write(root, "store_item.dds", dds(b"DXT1", 128, 128, mips=3))
+        write(root, "brand_my.dds", dds(b"DXT1", 64, 64, mips=3))
+        write(root, "tex/raw.dds", dds(compressed=False))
+        write(root, "tex/bad.dds", b"not a dds")
+        write(root, "readme.txt", "x")
+        write(root, "scripts/Main.lua", "Main = {}\nlocal ok = pcall(f)\n" + "x" * 250 + "\n")
+        screenshot(root, "a.jpg", (800, 600))
+        screenshot(root, "b.jpg", (1600, 900))
+        write(root, "xml/broken.xml", "<a>")
+        code, out, errors, warnings = checked(root, name="FS25_Bad-Name_v2")
+        kinds = ["descVersion is 115", "version 0.9.0.0: ModHub wants", "has no <description><de>",
+                 "description/it has no changelog", "repeats the English title",
+                 "<iconFilename> is icon_test.png", "the mod icon icon_test.dds is DXT5", "readme.txt: ModHub doesn't",
+                 "tex/raw.dds is uncompressed", "tex/bad.dds isn't a valid", "pcall isn't allowed",
+                 "longer than 200 characters", "zip name FS25_Bad-Name_v2.zip", "brand MYBRAND is a brand of the mod's",
+                 "the brand icon brand_my.dds", "the shop image store_item.dds", "texts in fr but no description",
+                 "has no 'Category:' line", "has 2 screenshot(s)", "a.jpg is 800x600"]
+        missing = [k for k in kinds if not has(errors + warnings, k)]
+        check(not missing, f"HUB-030 the mod breaks every kind of ModHub rule without --no-modhub (missing: {missing})")
+        code, out, errors, warnings = checked(root, "--no-modhub", name="FS25_Bad-Name_v2")
+        check(code == 1 and len(errors) == 1 and errors[0].startswith("xml/broken.xml doesn't parse") and not warnings,
+              f"HUB-030 --no-modhub: none of the ModHub rules runs, the basic checks do ({errors}, {warnings})")
+
+
 def main():
+    test_no_modhub()
     test_testrunner_rules()
     test_lua_rules()
     test_zip_name()

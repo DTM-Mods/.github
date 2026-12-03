@@ -64,7 +64,8 @@ that new mod repositories start from (`workflow-templates/fs25-mod.yml`).
 - **WF-032** Publishing creates the GitHub release `<title or MOD_NAME> <version>` with the files in
   `release-files.txt` and the release page as its notes: a pre-release unless `prerelease` is false, with
   GitHub's generated notes added when the notes are empty. An automatic release tags the built commit; a tag
-  pushed by hand must exist (`--verify-tag`).
+  pushed by hand must exist (`--verify-tag`). A pre-release ends with a notice on how to put it live (untick
+  `Set as a pre-release`).
 - **WF-033** When the release exists already: an automatic release leaves it as it is and posts nothing to
   Discord (another push released it in the meantime); a tag pushed by hand (a re-run) replaces its files.
 - **WF-034** After publishing, the repository's `discord-release.yml` is started with the tag, only when the

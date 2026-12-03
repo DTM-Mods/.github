@@ -46,3 +46,9 @@ with `--no-modhub` (`modhub: false` in a mod's `build.yml`, for the forks that n
 - **HUB-026** ModHub screenshots in `modhub/screenshots/` (`.jpg`, `.jpeg`, `.png`): none is a warning, fewer than
   3 is an error, and each must be 1600x900 (checked when Pillow is installed). They are only checked when modDesc
   has a `<description>`.
+
+## Turning them off
+- **HUB-030** With `--no-modhub` none of the rules in this file runs: a mod that breaks TestRunner's rules and
+  GIANTS' guidelines (descVersion, version, descriptions, icon, file types, DDS formats, `pcall`, the zip name, brands,
+  shop images, templates, screenshots) gets no error or warning from them, and the basic checks
+  ([checks.md](checks.md)) still run.

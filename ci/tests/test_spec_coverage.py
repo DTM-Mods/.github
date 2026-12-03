@@ -172,6 +172,16 @@ def main():
             fh.write("# Misc (MISC)\n\n- **MISC-001** Something. [manual]\n")
         code, out, err = run("--strict", cwd=tmp)
         check(code == 0 and "OK:" in out, f"SPEC-030 SPEC-031 everything manual and no problem passes --strict (got {code})")
+        with open(os.path.join(specs, "misc.md"), "a", encoding="utf-8") as fh:
+            fh.write("- **MISC-002** Something without a test.\n")
+        code, out, err = run("--strict", cwd=tmp)
+        check(code == 1 and "1 untested, 0 problem(s): fails --strict" in out,
+              f"SPEC-031 --strict fails on an untested requirement alone, without any problem (got {code})")
+        code, out, err = run(cwd=tmp)
+        check(code == 0 and "a report only (--strict would fail)" in out,
+              f"SPEC-031 without --strict the same is a report: exit 0 (got {code})")
+        with open(os.path.join(specs, "misc.md"), "w", encoding="utf-8") as fh:
+            fh.write("# Misc (MISC)\n\n- **MISC-001** Something. [manual]\n")
 
         # other folders, a file without any heading, and what the citation scan skips
         other = os.path.join(tmp, "elsewhere")
