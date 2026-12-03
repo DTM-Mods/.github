@@ -83,6 +83,9 @@ plus one script). Read the one closest to your mod before you start.
 - **Mutation check (required):** make 10 to 20 small changes in a scratch copy of the shipped Lua and XML (outside
   the repo): a changed constant, a flipped comparison, a skipped branch, a wrong default, a swapped stream order.
   Run the tests against each copy; every change must make a test fail. Tighten the tests until they all do.
+  First run the tests on an unchanged copy: they must pass there, or every mutation looks "caught" (a missing file
+  or package fails the tests too). Put your copies in a scratch folder with a unique name (your repo's name plus a
+  random suffix): other agents may be working in the same scratch area, so never delete a folder you didn't create.
   Say in your report how many mutations you ran and how many were caught.
 - No game, no network, no files outside the repo.
 
