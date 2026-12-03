@@ -1,8 +1,9 @@
 # Checks this repository itself. Every DTM mod builds with ci/fs25_mod.py and the shared workflow from
 # main here, so a mistake in them breaks every mod's build at once. On every push and pull request:
 #   - repo:  ci/check_repo.py (the Python files compile, the YAML is valid, the lists in ci/ and the
-#            icons match the org profile, every itch.io page in itch.json exists), and the self-test of
-#            ci/spec_coverage.py (ci/tests/test_spec_coverage.py)
+#            icons match the org profile, every itch.io page in itch.json exists), the offline tests
+#            (ci/tests/run_all.py) and the spec check of this repository's own specs (docs/specs, see
+#            docs/specs/README.md): every requirement is named by a test in ci/tests or tagged [manual]
 #   - mods:  this commit's ci/fs25_mod.py checks and builds a few real mods, the same steps as the shared
 #            workflow (.github/workflows/fs25-mod.yml). They are green in their own repos, so a failure
 #            here comes from a change in this repository.
@@ -39,13 +40,16 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: python3 -m pip install --quiet pyyaml
+      - name: Install PyYAML and the tests' packages
+        run: python3 -m pip install --quiet pyyaml lupa pillow
       - name: Check the repository
         run: python3 ci/check_repo.py --online --github
       - name: Discord emoji table
         run: python3 ci/discord_emojis.py
-      - name: Spec coverage checker (self-test)
-        run: python3 ci/tests/test_spec_coverage.py
+      - name: Tests
+        run: python3 ci/tests/run_all.py
+      - name: Spec coverage
+        run: python3 ci/spec_coverage.py --strict --github --tests ci/tests --summary "$GITHUB_STEP_SUMMARY"
 
   mods:
     name: Build ${{ matrix.mod }}

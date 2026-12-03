@@ -162,7 +162,8 @@ the build scripts of `dtmmods.com`. Sections 1 to 7 hold, with these differences
           python .dtm-ci/spec_coverage.py --strict --github --summary "$GITHUB_STEP_SUMMARY"
   ```
 
-  In `.github` itself, `check.yml` runs `python3 ci/spec_coverage.py --strict --github` directly.
+  In `.github` itself, `check.yml` runs `python3 ci/spec_coverage.py --strict --github --tests ci/tests` directly
+  (its tests are in `ci/tests`, not `tests`).
 - **American English** in everything people read: READMEs, the website's texts (`content/*.json`, the HTML), the
   launcher's windows and messages, the Discord posts the scripts send.
 - **Pushing:** there is no version or tag rule, but:

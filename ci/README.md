@@ -7,7 +7,8 @@ Shared checks and releases for every FS25 mod repository in DTM-Mods.
 | `../.github/workflows/fs25-mod.yml` | The reusable workflow. Each mod repo calls it from its own `.github/workflows/build.yml` |
 | `fs25_mod.py` | Checks the mod and builds the zip (run `python fs25_mod.py --help`) |
 | `check_repo.py` | Checks this repository itself: scripts, YAML, the lists below, the icons. `../.github/workflows/check.yml` runs it on every push, and builds four real mods with the pushed `fs25_mod.py` |
-| `spec_coverage.py` | Lists the requirements in a mod's specs that no test names, and checks the mod's English (see [Specs](#specs)). `tests/` holds its self-test, which `check.yml` runs |
+| `spec_coverage.py` | Lists the requirements in a mod's specs that no test names, and checks the mod's English (see [Specs](#specs)) |
+| `tests/` | The offline tests of everything here (`python ci/tests/run_all.py`), which `check.yml` runs. They name the requirements in [`../docs/specs/`](../docs/specs/README.md), this repository's own specs: `python ci/spec_coverage.py --strict --tests ci/tests` |
 | `american_english.py` | The [American English](#american-english) check the spec check runs: British spellings and terms, with the American word. Also runs on its own |
 | `spec-template/` | The `docs/specs` a mod starts its specs from |
 | `sdd-playbook.md` | How a mod gets onto specs, step by step (for people and agents) |

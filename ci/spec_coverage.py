@@ -254,7 +254,7 @@ def parse_area(path, all_problems):
 
 
 def one_edit(a, b):
-    """True when b is a with one letter changed, added or left out, or two neighbours swapped."""
+    """True when b is a with one letter changed, added or left out, or two neighbors swapped."""
     if a == b or abs(len(a) - len(b)) > 1:
         return False
     if len(a) == len(b):
