@@ -322,7 +322,8 @@ def analyse(specs_dir, tests_dir, root=None):
     else:
         index = read_text(os.path.join(specs_dir, readme[0]))
         for name in names:
-            if name not in index:
+            # the whole file name: data.md in the index doesn't name a.md
+            if not re.search(r"(?<![\w.-])" + re.escape(name) + r"(?![\w-])", index):
                 report.problems.append(Problem(shown(os.path.join(specs_dir, readme[0])), 0,
                                                f"the index doesn't name the area file {name}"))
     for dirpath, dirnames, filenames in os.walk(specs_dir):

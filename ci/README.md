@@ -126,8 +126,8 @@ Every mod repo has the same `build.yml`; only the settings under `with:` differ.
 | `zip-name` | Box Truck, Brandt | The mod's real zip name when it differs from the repo name. Never change it for a released mod: savegames know the mod by it. |
 | `max-files` | Courseplay, AutoDrive | `0` turns off the GIANTS ModHub 128-file limit |
 | `test-command` | PRX9000, AutoDrive | Extra tests, run after the build |
-| `spec-check` | nobody yet | `report` or `strict`: spec coverage after the tests (see [Specs](#specs)). Off when empty |
-| `spec-dir`, `spec-tests` | nobody yet | With `spec-check`: the specs folder (default `docs/specs`) and the tests folder (default `tests`) |
+| `spec-check` | every mod (`strict`); the forks AutoDrive, Courseplay, BetterContracts (`report`) | `report` or `strict`: spec coverage after the tests (see [Specs](#specs)). Off when empty |
+| `spec-dir`, `spec-tests` | AutoDrive (`spec-tests: tools/tests`) | With `spec-check`: the specs folder (default `docs/specs`) and the tests folder (default `tests`) |
 | `build-command` | AutoDrive, Logistics Hub | The mod's own build tool instead of zipping the repo (the checks still run first). It must write `dist/<name>.zip`; it gets `$BUILD_VERSION`. |
 | `zips` | Logistics Hub | Several zip names in one release (`FS25_LogisticsHub FS25_PalletDepot`) |
 | `version-suffix` | AutoDrive | A build number after the modDesc version in tags: `-od\.[0-9]+` allows `v3.0.1.4-od.57` |

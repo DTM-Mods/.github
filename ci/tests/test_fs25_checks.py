@@ -64,6 +64,13 @@ def test_moddesc():
         write(root, "l10n/l10n_en.xml", "<l10n/>")
         code, out, errors, _ = checked(root, "--no-modhub")
         check(code == 0 and not has(errors, "l10n"), "CHK-005 with its _en.xml: no error")
+        write(root, "modDesc.xml", moddesc(extra='    <l10n filenamePrefix="l10n\\l10n"/>'))
+        code, out, errors, _ = checked(root, "--no-modhub")
+        check(code == 0 and not has(errors, "l10n"), f"CHK-006 a prefix with backslashes finds l10n/l10n_en.xml ({errors})")
+        os.remove(os.path.join(root, "l10n", "l10n_en.xml"))
+        code, out, errors, _ = checked(root, "--no-modhub")
+        check(code == 1 and has(errors, "but l10n/l10n_en.xml isn't in the zip"),
+              f"CHK-006 ... and still misses it when it isn't there ({errors})")
 
 
 def test_xml_and_refs():
@@ -351,6 +358,12 @@ def test_version_and_notes():
         write(root, "PATCH_NOTES.md", "# 1.2.0.0\n- a fix\n## sub\n- more\n# 1.1.0.0\n- old\n")
         code, out = notes(root, "1.2.0.0")
         check(out == "- a fix\n## sub\n- more\n", f"NOTES-011 a level-1 section keeps its level-2 headings ({out!r})")
+        write(root, "PATCH_NOTES.md", "## 11.2.0.0\n- not this\n## 21.2.0.0\n- nor this\n## 1.2.0.0.\n- this\n")
+        code, out = notes(root, "1.2.0.0")
+        check(out == "- this\n", f"NOTES-016 11.2.0.0 and 21.2.0.0 aren't 1.2.0.0; a period after it counts ({out!r})")
+        write(root, "PATCH_NOTES.md", "## 1.2.0.1\n- not this\n## 1.2.0.10\n- nor this\n## v1.2.0 (May)\n- this\n")
+        code, out = notes(root, "1.2.0")
+        check(out == "- this\n", f"NOTES-016 1.2.0.1 isn't 1.2.0 ({out!r})")
 
 
 def main():

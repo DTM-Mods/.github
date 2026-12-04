@@ -5,7 +5,8 @@ with `--no-modhub` (`modhub: false` in a mod's `build.yml`, for the forks that n
 
 ## TestRunner rules
 - **HUB-001** `descVersion` must be 116; any other value is an error (a missing one is CHK-003).
-- **HUB-002** The version must start with a number from 1 up (`a.b.c.d`, a at least 1); `0.9.0.0` is an error.
+- **HUB-002** The version must be exactly four numbers `a.b.c.d`, a at least 1; anything else is an error:
+  `0.9.0.0`, `1.0.0`, `1.0.0.0.5` and `1.0.0.0-beta` are.
 - **HUB-003** At version 1.0.0.0, a description in any language that mentions a changelog is an error.
 - **HUB-004** A missing or empty English or German description (`<description><en>`, `<de>`) is an error, one per
   language.
@@ -44,8 +45,12 @@ with `--no-modhub` (`modhub: false` in a mod's `build.yml`, for the forks that n
   `Shopkategorie:` (or `Kategorie:`) `Preis:`. A mod without store items is a script mod: with `<action>`s in
   modDesc it needs `Hotkeys:` and `Tastenkombinationen:`, without any it needs no labels.
 - **HUB-026** ModHub screenshots in `modhub/screenshots/` (`.jpg`, `.jpeg`, `.png`): none is a warning, fewer than
-  3 is an error, and each must be 1600x900 (checked when Pillow is installed). They are only checked when modDesc
-  has a `<description>`.
+  3 is an error, and each must be 1600x900 (checked when Pillow is installed).
+- **HUB-027** The screenshots are checked whatever modDesc holds: a mod without a `<description>` gets HUB-004's
+  errors and the screenshot checks too.
+- **HUB-028** A screenshot Pillow can't read (a broken file, or another file type with a `.jpg` or `.png` name) is
+  an error naming it (`modhub/screenshots/x.jpg isn't an image Pillow can read`), not a crash; the other
+  screenshots are still checked.
 
 ## Turning them off
 - **HUB-030** With `--no-modhub` none of the rules in this file runs: a mod that breaks TestRunner's rules and

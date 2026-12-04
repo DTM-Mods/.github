@@ -322,7 +322,7 @@ def check_l10n(md, shipped, lower):
     l10n = md.find("l10n")
     if l10n is None:
         return
-    prefix = l10n.get("filenamePrefix")
+    prefix = (l10n.get("filenamePrefix") or "").replace("\\", "/")
     if prefix:
         en = f"{prefix}_en.xml"
         if en not in shipped:
@@ -417,6 +417,7 @@ def check_guidelines(root, files, md):
             err(f"zip name {name}.zip: ModHub wants FS25_ at the start and only English letters, digits and _")
         elif re.search(r"(?i)_v?\d+_\d+|_v\d", name):
             err(f"zip name {name}.zip looks like it has a version number in it; ModHub refuses that")
+    check_screenshots(root)
     if md is None:
         return
 
@@ -464,7 +465,9 @@ def check_guidelines(root, files, md):
                     err(f"modDesc.xml description/{lang} has no '{label.split('|')[0]}' line; GIANTS' "
                         f"description template for {kind} mods asks for it (see the CI README)")
 
-    # ModHub screenshots: modhub/screenshots/, unedited in-game shots
+
+def check_screenshots(root):
+    """ModHub screenshots: modhub/screenshots/, unedited in-game shots (checked whatever modDesc holds)."""
     shots_dir = os.path.join(root, "modhub", "screenshots")
     shots = sorted(f for f in os.listdir(shots_dir) if f.lower().endswith((".jpg", ".jpeg", ".png"))) \
         if os.path.isdir(shots_dir) else []
@@ -479,9 +482,15 @@ def check_guidelines(root, files, md):
     except ImportError:
         return
     for s in shots:
-        with Image.open(os.path.join(shots_dir, s)) as im:
-            if im.size != SCREENSHOT_SIZE:
-                err(f"modhub/screenshots/{s} is {im.size[0]}x{im.size[1]}; ModHub screenshots are 1600x900")
+        try:
+            with Image.open(os.path.join(shots_dir, s)) as im:
+                size = im.size
+        except Exception as e:      # PIL.UnidentifiedImageError, OSError: a broken or renamed file
+            err(f"modhub/screenshots/{s} isn't an image Pillow can read ({type(e).__name__}); ModHub screenshots "
+                "are 1600x900 .jpg or .png files")
+            continue
+        if size != SCREENSHOT_SIZE:
+            err(f"modhub/screenshots/{s} is {size[0]}x{size[1]}; ModHub screenshots are 1600x900")
 
 
 def lua_code_only(src):
@@ -527,7 +536,7 @@ def check_modhub(root, files, md):
         if dv is not None and dv.strip() != str(MODHUB_DESC_VERSION):
             err(f"modDesc.xml descVersion is {dv}; GIANTS ModHub (TestRunner) only accepts {MODHUB_DESC_VERSION}")
         version = moddesc_version(md)
-        if version and not re.match(r"[1-9]\d*\.\d+\.\d+\.\d+", version):
+        if version and not re.fullmatch(r"[1-9]\d*\.\d+\.\d+\.\d+", version):
             err(f"version {version}: ModHub wants a.b.c.d with a at least 1 (1.0.0.0 and up)")
         desc = md.find("description")
         if desc is not None and re.fullmatch(r"1\.0\.0\.0", version or ""):
@@ -717,7 +726,8 @@ def release_notes(root, version):
             continue
         lines = open(path, encoding="utf-8").read().splitlines()
         for i, line in enumerate(lines):
-            m = re.match(r"^(#+)\s.*" + v + r"\b", line)
+            # the whole version: not the end of 11.2.0.0 or the start of 1.2.0.1 (NOTES-016)
+            m = re.match(r"^(#+)\s.*(?<![\d.])" + v + r"(?!\w|\.\d)", line)
             if m:
                 level = len(m.group(1))
                 body = []

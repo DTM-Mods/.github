@@ -72,7 +72,7 @@ jobs:
                    if not r["archived"] and not r["private"] and r["name"] not in SKIP] + EXTRA
 
           try:
-              old = json.load(open(STATE))
+              old = json.load(open(STATE)) or None   # saved totals that are empty ({}) count as none
           except Exception:
               old = None
 
@@ -93,7 +93,7 @@ jobs:
               lines.append(f"[{name}](https://github.com/{full}/releases) {latest}: {total:,}{change}")
 
           grand, grand_week = sum(now.values()), (sum(now.values()) - sum(old.get(k, 0) for k in now)) if old else None
-          head = E("dtm") + f"**{grand:,}** downloads in total" + (f", **+{grand_week:,}** this week." if grand_week is not None
+          head = E("dtm") + f"**{grand:,}** downloads in total" + (f", **{grand_week:+,}** this week." if grand_week is not None
                                                         else ". Weekly changes start next week.")
           payload = {
               "username": "DTM GitHub",

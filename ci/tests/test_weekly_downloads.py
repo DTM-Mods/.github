@@ -269,6 +269,20 @@ def test_post():
         check(r.post is not None and "**+12,000** this week." in r.text and r.state == {"DTM-Mods/FS25_Alpha": 345},
               f"DL-030 a run by hand with last week's totals is a preview: it posts but leaves them ({r.state})")
 
+        r = run(work, answers, event="workflow_dispatch", old={"DTM-Mods/FS25_Alpha": 12350}, emojis=False)
+        head = r.text.split("\n\n", 1)[0]
+        check(head == "**12,345** downloads in total, **-5** this week.",
+              f"DL-026 a change of all mods below 0 shows with a minus, not +- ({head!r})")
+        r = run(work, answers, event="workflow_dispatch", old={"DTM-Mods/FS25_Alpha": 12345})
+        check("**+0** this week." in r.text, f"DL-026 a change of 0 is +0 ({r.text[:80]!r})")
+
+        r = run(work, answers, event="workflow_dispatch", old={}, emojis=False)
+        check(r.text.startswith("**12,345** downloads in total. Weekly changes start next week.\n\n")
+              and "this week" not in r.text.split("\n\n", 1)[1],
+              f"DL-032 empty saved totals count as none: no changes ({r.text[:120]!r})")
+        check(r.state == {"DTM-Mods/FS25_Alpha": 12345, "chrisdfennell/FS25_CourseCorrect": 0},
+              f"DL-032 a run by hand replaces empty saved totals ({r.state})")
+
         r = run(work, answers, webhook="")
         check(r.code != 0 and "The DISCORD_STAFF_WEBHOOK secret is not set" in r.out and r.post is None
               and r.state is None and '"title": "Weekly downloads"' in r.out,

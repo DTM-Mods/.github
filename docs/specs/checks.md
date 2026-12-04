@@ -10,6 +10,8 @@ The basic checks `ci/fs25_mod.py check` and `build` run on every mod, with or wi
 - **CHK-003** A modDesc without the `descVersion` attribute is an error.
 - **CHK-004** A modDesc without an English title (`<title><en>`) is a warning.
 - **CHK-005** `<l10n filenamePrefix="P">` in modDesc needs `P_en.xml` in the zip; without it, an error.
+- **CHK-006** A prefix written with backslashes (`l10n\l10n`) is read with `/` (`l10n/l10n_en.xml`), as the
+  ModHub language check (HUB-024) and the American English check read it.
 
 ## Shipped files
 - **CHK-010** Every shipped `.xml` and `.i3d` must parse; one that doesn't is an error naming the file and the

@@ -26,13 +26,15 @@ of release files on GitHub, never ModHub or other sites.
   ` (**+N** this week)`, 0 or less ` (no new this week)`, no change nothing.
 - **DL-021** The lines are sorted by the change this week (none counts as 0), largest first, then by the total,
   largest first, then by the repository's name in any case.
-- **DL-022** The text starts with `**<total of all mods>** downloads in total`, then `, **+<change>** this week.`
+- **DL-022** The text starts with `**<total of all mods>** downloads in total`, then `, **<change>** this week.`
   (the change of all mods: their totals minus last week's totals of the same mods, so a mod that is new this week
   counts with all its downloads), or without last week's totals
   `. Weekly changes start next week.`; then a blank line and the mod lines. It is cut at 4,000 characters.
 - **DL-023** The post goes to the Discord webhook in the secret `DISCORD_STAFF_WEBHOOK` (with `?wait=true`), as
   `DTM GitHub`, without any mentions, as one embed: the title `Weekly downloads`, the text, the color `0xD9A441`,
   the DTM emblem as thumbnail and the footer `GitHub release downloads only (not ModHub or other sites)`.
+- **DL-026** The change of all mods in the header carries its sign: `**+111**`, `**+0**`, and below 0 (a release
+  deleted) `**-5**`, never `**+-5**`.
 - **DL-024** The post's header gets the DTM Discord's `dtm` emoji from `ci/discord_emojis.py`, which the run
   downloads from `main` here (see [emojis.md](emojis.md)). When that download fails, a warning says so and the post
   goes without emojis.
@@ -42,5 +44,7 @@ of release files on GitHub, never ModHub or other sites.
 ## Last week's totals
 - **DL-030** After the post, a scheduled run saves this week's totals to `.download-stats/state.json`; a run by hand
   is a preview and leaves last week's totals as they are, unless there were none yet.
+- **DL-032** Saved totals that are empty (`{}`) count as none, everywhere: no change per mod or in the header
+  (`. Weekly changes start next week.`), and a run by hand replaces them.
 - **DL-031** The totals go back into the Actions cache under a new key for every run (`download-stats-<run id>`),
   only when `.download-stats/state.json` exists.

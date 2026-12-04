@@ -166,6 +166,14 @@ def main():
         check(code == 1 and "misc.md:1: the title must be" in out, "SPEC-005 a title without (PREFIX) is a problem")
         check("no tests folder" in out, "SPEC-035 a missing tests folder is a note")
         check("README.md: the index doesn't name the area file misc.md" in out, "SPEC-002 an area missing from the index")
+        for named, ok in (("- [data_misc.md](data_misc.md)", False), ("- [old-misc.md](old-misc.md)", False),
+                          ("- `xmisc.md` and misc.mdx", False), ("- [misc.md](misc.md): MISC", True),
+                          ("- `misc.md`", True), ("- docs/specs/misc.md.", True)):
+            with open(os.path.join(specs, "README.md"), "w", encoding="utf-8") as fh:
+                fh.write(f"# Specs\n\n{named}\n")
+            code, out, err = run("--strict", cwd=tmp)
+            missing = "README.md: the index doesn't name the area file misc.md" in out
+            check(missing != ok, f"SPEC-006 the index {named!r} {'names' if ok else 'does not name'} misc.md")
         with open(os.path.join(specs, "README.md"), "w", encoding="utf-8") as fh:
             fh.write("# Specs\n\n- [misc.md](misc.md): MISC\n")
         with open(os.path.join(specs, "misc.md"), "w", encoding="utf-8") as fh:

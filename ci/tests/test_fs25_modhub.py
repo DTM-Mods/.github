@@ -32,7 +32,8 @@ def test_testrunner_rules():
         code, out, errors, _ = checked(root, "--no-modhub")
         check(code == 0 and not errors, "HUB-001 --no-modhub skips the ModHub rules")
 
-        for version, bad in (("0.9.0.0", True), ("01.0.0.0", True), ("10.0.0.0", False)):
+        for version, bad in (("0.9.0.0", True), ("01.0.0.0", True), ("10.0.0.0", False), ("1.0.0", True),
+                             ("1.0.0.0.5", True), ("1.0.0.0abc", True), ("1.0.0.0-beta", True), ("1.2.30.4", False)):
             write(root, "modDesc.xml", moddesc(version=version, en="Description: x\nchangelog", de="Beschreibung: changelog"))
             code, out, errors, _ = checked(root)
             check(bool(has(errors, f"version {version}: ModHub wants a.b.c.d with a at least 1")) == bad,
@@ -277,7 +278,27 @@ def test_screenshots():
               f"HUB-026 each screenshot must be 1600x900 ({errors})")
         write(root, "modDesc.xml", moddesc().replace("<description>", "<x>").replace("</description>", "</x>"))
         code, out, errors, warnings = checked(root, "--max-files", "128")
-        check(not has(errors + warnings, "screenshot"), "HUB-026 without a <description> screenshots aren't checked")
+        check(has(errors, "modhub/screenshots/c.jpeg is 800x600") and has(errors, "modDesc.xml has no <description><en>"),
+              f"HUB-027 without a <description> the screenshots are still checked, next to HUB-004's errors ({errors})")
+        os.remove(os.path.join(root, "modhub", "screenshots", "c.jpeg"))
+        os.remove(os.path.join(root, "modhub", "screenshots", "b.PNG"))
+        os.remove(os.path.join(root, "modhub", "screenshots", "notes.txt"))
+        os.remove(os.path.join(root, "modDesc.xml"))
+        code, out, errors, warnings = checked(root, "--max-files", "128")
+        check(has(errors, "modhub/screenshots/ has 1 screenshot(s)"),
+              f"HUB-027 without a modDesc the screenshots are still checked ({errors})")
+
+        base_mod(root)
+        write(root, "modhub/screenshots/b.png", "a text file with a .png name")
+        write(root, "modhub/screenshots/c.jpg", bytes([0xFF, 0xD8, 0xFF, 0xE0]) + b" broken jpeg")
+        screenshot(root, "d.jpg", (1024, 768))
+        code, out, errors, warnings = checked(root)
+        check(code == 1 and "Traceback" not in out
+              and has(errors, "modhub/screenshots/b.png isn't an image Pillow can read")
+              and has(errors, "modhub/screenshots/c.jpg isn't an image Pillow can read"),
+              f"HUB-028 a file Pillow can't read is an error naming it, not a crash ({errors})")
+        check(has(errors, "modhub/screenshots/d.jpg is 1024x768"),
+              f"HUB-028 the screenshots after a broken one are still checked ({errors})")
 
 
 def test_no_modhub():

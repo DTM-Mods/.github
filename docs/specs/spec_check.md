@@ -8,6 +8,8 @@ in its section "Specs" (The format, How tests cite requirements, Running the che
   current folder; `--specs DIR` and `--tests DIR` change them.
 - **SPEC-002** `README.md` in the specs folder is the index: an area file the index doesn't name is a problem, and
   so is a specs folder without `README.md`.
+- **SPEC-006** The index names an area file only with its whole file name: `data.md` or `old-a.md` in the index
+  doesn't name `a.md`; `[a.md](a.md)`, `` `a.md` `` and `specs/a.md` do.
 - **SPEC-003** Every other `.md` file directly in the specs folder is an area file. `.md` files in subfolders
   aren't read; the report notes each one.
 - **SPEC-004** A specs folder without area files is a problem.
